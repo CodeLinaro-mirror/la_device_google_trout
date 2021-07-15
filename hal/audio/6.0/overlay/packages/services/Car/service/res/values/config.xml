@@ -22,5 +22,5 @@
   See also packages/services/Car/service/res/values/config.xml
 -->
 <resources>
-    <bool name="audioUseDynamicRouting">true</bool>
+    <bool name="audioUseDynamicRouting">false</bool>
 </resources>
