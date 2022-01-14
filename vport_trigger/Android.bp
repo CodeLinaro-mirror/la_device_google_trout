@@ -1,5 +1,5 @@
 //
-// Copyright (C) 2017 The Android Open Source Project
+// Copyright (C) 2021 The Android Open Source Project
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,38 +13,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Derived from device/generic/goldfish/audio/Android.mk
 
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_library_shared {
-
-    vendor: true,
-    // vintf_fragments: ["android.hardware.audio@6.0-trout-impl.xml"],
-    name: "audio.primary.trout",
-    relative_install_path: "hw",
-
+cc_binary {
+    name: "vport_trigger",
+    init_rc: ["vport_trigger.rc"],
     srcs: [
-        "audio_hw.c",
-        "audio_vbuffer.c",
-        "ext_pcm.c",
+        "main.cpp",
     ],
-
-    include_dirs: ["external/tinyalsa/include"],
-
     shared_libs: [
         "libcutils",
-        "liblog",
-        "libdl",
-        "libtinyalsa",
+	"liblog",
+	"libbase",
     ],
-
-    cflags: ["-Wno-unused-parameter"],
-    header_libs: [
-        "libhardware_headers",
-        "libcutils_headers",
-    ],
-
+    vendor: true,
+    cflags: ["-Werror", "-Wall", "-D_FILE_OFFSET_BITS=64"]
 }
