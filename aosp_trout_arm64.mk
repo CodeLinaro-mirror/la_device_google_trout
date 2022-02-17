@@ -14,11 +14,6 @@
 # limitations under the License.
 #
 
-BOARD_WITHOUT_RADIO ?= true
-ifeq ($(BOARD_WITHOUT_RADIO),true)
-   PRODUCT_PACKAGE_OVERLAYS += device/google/trout/product_files/bluetooth/overlay
-endif
-
 TARGET_USES_CF_RILD ?= false
 
 $(call inherit-product, device/google/cuttlefish/vsoc_arm64/auto/aosp_cf.mk)
@@ -26,9 +21,16 @@ $(call inherit-product, device/google/cuttlefish/vsoc_arm64/auto/aosp_cf.mk)
 # Package ramdisk.img in target package
 BOARD_IMG_USE_RAMDISK := true
 
-# Kernel
+# Kernel - prefer version 5.10 by default for trout
+TARGET_KERNEL_USE ?= 5.10
 
-TARGET_KERNEL_PATH ?= device/google/trout-kernel/$(TARGET_KERNEL_USE)-arm64/Image
+# Currently, the trout kernel prebuilt is not being distributed to partners and AOSP,
+# and thus we cannot rely on it existing outside of Google-internal builds. Make sure not to try
+# and include a missing kernel image.
+TROUT_KERNEL_IMAGE := $(wildcard device/google/trout-kernel/$(TARGET_KERNEL_USE)-arm64/Image)
+ifneq ($(TROUT_KERNEL_IMAGE),)
+TARGET_KERNEL_PATH ?= $(TROUT_KERNEL_IMAGE)
+endif
 
 # Audio HAL
 TARGET_USES_CUTTLEFISH_AUDIO ?= false
