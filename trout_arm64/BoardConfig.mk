@@ -28,8 +28,8 @@ endif
 
 BOARD_BOOT_HEADER_VERSION := 3
 
-# Kernel - prefer version 5.10 by default for trout
-TARGET_KERNEL_USE ?= 5.10
+# Kernel - require version 6.1 for trout because it contains virtio-snd guest driver
+TARGET_KERNEL_USE = 6.1
 
 TROUT_KERNEL_DIR ?= $(wildcard device/google/trout-kernel/$(TARGET_KERNEL_USE)-arm64)
 
