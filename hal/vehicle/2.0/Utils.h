@@ -17,16 +17,10 @@
 #ifndef android_hardware_automotive_vehicle_V2_0_impl_virtualization_Utils_H_
 #define android_hardware_automotive_vehicle_V2_0_impl_virtualization_Utils_H_
 
-#include <sys/time.h>
-#include <chrono>
 #include <optional>
 #include <string>
 
-#ifdef __BIONIC__
 #include <android-base/logging.h>
-
-#include <vsockinfo.h>
-#endif  // __BIONIC__
 
 namespace android {
 namespace hardware {
@@ -35,49 +29,14 @@ namespace vehicle {
 namespace V2_0 {
 namespace impl {
 
-template <class duration_t>
-constexpr struct timeval TimeValFromChronoDuration(duration_t duration) {
-    using std::micro;
-    using std::chrono::duration_cast;
-    using std::chrono::microseconds;
-    using std::chrono::seconds;
-    return {
-            .tv_sec = static_cast<time_t>(duration_cast<seconds>(duration).count()),
-            .tv_usec = static_cast<suseconds_t>(duration_cast<microseconds>(duration).count() %
-                                                micro::den),
-    };
-}
+struct VsockServerInfo {
+    unsigned int serverCid{0};
+    unsigned int serverPort{0};
 
-// True means fd is ready, False means timeout
-bool WaitForReadWithTimeout(int fd, struct timeval&& timeout);
+    static std::optional<VsockServerInfo> fromCommandLine(int argc, char* argv[]);
+    static std::optional<VsockServerInfo> fromRoPropertyStore();
 
-// True means fd is ready, False means timeout
-template <class duration_t>
-bool WaitForReadWithTimeout(int fd, duration_t timeout) {
-    return WaitForReadWithTimeout(fd, TimeValFromChronoDuration(timeout));
-}
-
-struct VirtualizedVhalServerInfo {
-#ifdef __BIONIC__
-    android::hardware::automotive::utils::VsockConnectionInfo vsock;
-#else
-    struct {
-        unsigned cid = 0;
-        unsigned port = 0;
-    } vsock;
-#endif
-
-    std::string powerStateMarkerFilePath;
-    std::string powerStateSocket;
-
-    static std::optional<VirtualizedVhalServerInfo> fromCommandLine(int argc, char* argv[],
-                                                                    std::string* error);
-
-#ifdef __BIONIC__
-    static std::optional<VirtualizedVhalServerInfo> fromRoPropertyStore();
-#endif
-
-    std::string getServerUri() const;
+    std::string toUri();
 };
 
 }  // namespace impl

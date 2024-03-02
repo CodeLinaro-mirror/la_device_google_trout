@@ -1,4 +1,0 @@
-service vendor.vehicle-hal-trout-server /vendor/bin/hw/android.hardware.automotive.vehicle@default-trout-fake-hardware-grpc-server
-    class hal
-    user vehicle_network
-    group system inet
