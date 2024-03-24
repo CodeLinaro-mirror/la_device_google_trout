@@ -22,11 +22,8 @@
 #include <android-base/logging.h>
 #include <grpc++/grpc++.h>
 
-#include "GarageModeServerSideHandler.h"
-#include "PowerStateListener.h"
 #include "VehicleServer.grpc.pb.h"
 #include "VehicleServer.pb.h"
-#include "vhal_v2_0/DefaultConfig.h"
 #include "vhal_v2_0/ProtoMessageConverter.h"
 
 namespace android {
@@ -39,27 +36,15 @@ namespace impl {
 
 class GrpcVehicleServerImpl : public GrpcVehicleServer, public vhal_proto::VehicleServer::Service {
   public:
-    explicit GrpcVehicleServerImpl(const VirtualizedVhalServerInfo& serverInfo)
-        : mServiceAddr(serverInfo.getServerUri()),
-          mGarageModeHandler(makeGarageModeServerSideHandler(this, &mValueObjectPool,
-                                                             serverInfo.powerStateMarkerFilePath)),
-          mPowerStateListener(serverInfo.powerStateSocket, serverInfo.powerStateMarkerFilePath) {
+    GrpcVehicleServerImpl(const std::string& addr) : mServiceAddr(addr) {
         setValuePool(&mValueObjectPool);
     }
 
     // method from GrpcVehicleServer
-    GrpcVehicleServer& Start() override;
+    void Start() override;
 
-    void Wait() override;
-
-    GrpcVehicleServer& Stop() override;
-
-    uint32_t NumOfActivePropertyValueStream() override;
-
-    // methods from IVehicleServer
+    // method from IVehicleServer
     void onPropertyValueFromCar(const VehiclePropValue& value, bool updateStatus) override;
-
-    StatusCode onSetProperty(const VehiclePropValue& value, bool updateStatus) override;
 
     // methods from vhal_proto::VehicleServer::Service
 
@@ -70,10 +55,6 @@ class GrpcVehicleServerImpl : public GrpcVehicleServer, public vhal_proto::Vehic
     ::grpc::Status SetProperty(::grpc::ServerContext* context,
                                const vhal_proto::WrappedVehiclePropValue* wrappedPropValue,
                                vhal_proto::VehicleHalCallStatus* status) override;
-
-    ::grpc::Status SendAllPropertyValuesToStream(::grpc::ServerContext* context,
-                                                 const ::google::protobuf::Empty*,
-                                                 ::google::protobuf::Empty*) override;
 
     ::grpc::Status StartPropertyValuesStream(
             ::grpc::ServerContext* context, const ::google::protobuf::Empty* request,
@@ -86,7 +67,7 @@ class GrpcVehicleServerImpl : public GrpcVehicleServer, public vhal_proto::Vehic
     struct ConnectionDescriptor {
         using ValueWriterType = std::function<bool(const vhal_proto::WrappedVehiclePropValue&)>;
 
-        explicit ConnectionDescriptor(ValueWriterType&& value_writer)
+        ConnectionDescriptor(ValueWriterType&& value_writer)
             : mValueWriter(std::move(value_writer)),
               mConnectionID(CONNECTION_ID_COUNTER.fetch_add(1)) {}
 
@@ -112,11 +93,7 @@ class GrpcVehicleServerImpl : public GrpcVehicleServer, public vhal_proto::Vehic
     };
 
     std::string mServiceAddr;
-    std::unique_ptr<::grpc::Server> mServer{nullptr};
     VehiclePropValuePool mValueObjectPool;
-    std::unique_ptr<GarageModeServerSideHandler> mGarageModeHandler;
-    PowerStateListener mPowerStateListener;
-    std::thread mPowerStateListenerThread{};
     mutable std::shared_mutex mConnectionMutex;
     mutable std::shared_mutex mWriterMutex;
     std::list<ConnectionDescriptor> mValueStreamingConnections;
@@ -129,55 +106,17 @@ static std::shared_ptr<::grpc::ServerCredentials> getServerCredentials() {
     return ::grpc::InsecureServerCredentials();
 }
 
-GrpcVehicleServerPtr makeGrpcVehicleServer(const VirtualizedVhalServerInfo& serverInfo) {
-    return std::make_unique<GrpcVehicleServerImpl>(serverInfo);
+GrpcVehicleServerPtr makeGrpcVehicleServer(const std::string& addr) {
+    return std::make_unique<GrpcVehicleServerImpl>(addr);
 }
 
-GrpcVehicleServer& GrpcVehicleServerImpl::Start() {
-    if (mServer) {
-        LOG(WARNING) << __func__ << ": GrpcVehicleServer has already started.";
-        return *this;
-    }
-
+void GrpcVehicleServerImpl::Start() {
     ::grpc::ServerBuilder builder;
     builder.RegisterService(this);
     builder.AddListeningPort(mServiceAddr, getServerCredentials());
-    mServer = builder.BuildAndStart();
+    std::unique_ptr<::grpc::Server> server(builder.BuildAndStart());
 
-    CHECK(mServer) << __func__ << ": failed to create the GRPC server, "
-                   << "please make sure the configuration and permissions are correct";
-
-    mPowerStateListenerThread = std::thread([this]() { mPowerStateListener.Listen(); });
-    return *this;
-}
-
-void GrpcVehicleServerImpl::Wait() {
-    if (mServer) {
-        mServer->Wait();
-    }
-
-    if (mPowerStateListenerThread.joinable()) {
-        mPowerStateListenerThread.join();
-    }
-
-    mPowerStateListenerThread = {};
-    mServer.reset();
-}
-
-GrpcVehicleServer& GrpcVehicleServerImpl::Stop() {
-    if (!mServer) {
-        LOG(WARNING) << __func__ << ": GrpcVehicleServer has not started.";
-        return *this;
-    }
-
-    mServer->Shutdown();
-    mPowerStateListener.Stop();
-    return *this;
-}
-
-uint32_t GrpcVehicleServerImpl::NumOfActivePropertyValueStream() {
-    std::shared_lock read_lock(mConnectionMutex);
-    return mValueStreamingConnections.size();
+    server->Wait();
 }
 
 void GrpcVehicleServerImpl::onPropertyValueFromCar(const VehiclePropValue& value,
@@ -216,14 +155,6 @@ void GrpcVehicleServerImpl::onPropertyValueFromCar(const VehiclePropValue& value
     }
 }
 
-StatusCode GrpcVehicleServerImpl::onSetProperty(const VehiclePropValue& value, bool updateStatus) {
-    if (value.prop == AP_POWER_STATE_REPORT &&
-        value.value.int32Values[0] == toInt(VehicleApPowerStateReport::SHUTDOWN_POSTPONE)) {
-        mGarageModeHandler->HandleHeartbeat();
-    }
-    return GrpcVehicleServer::onSetProperty(value, updateStatus);
-}
-
 ::grpc::Status GrpcVehicleServerImpl::GetAllPropertyConfig(
         ::grpc::ServerContext* context, const ::google::protobuf::Empty* request,
         ::grpc::ServerWriter<vhal_proto::VehiclePropConfig>* stream) {
@@ -252,13 +183,6 @@ StatusCode GrpcVehicleServerImpl::onSetProperty(const VehiclePropValue& value, b
 
     status->set_status_code(static_cast<vhal_proto::VehicleHalStatusCode>(set_status));
 
-    return ::grpc::Status::OK;
-}
-
-::grpc::Status GrpcVehicleServerImpl::SendAllPropertyValuesToStream(
-        ::grpc::ServerContext* context, const ::google::protobuf::Empty*,
-        ::google::protobuf::Empty*) {
-    sendAllValuesToClient();
     return ::grpc::Status::OK;
 }
 
