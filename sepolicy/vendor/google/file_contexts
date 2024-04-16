@@ -27,3 +27,6 @@
 
 /vendor/bin/vport_trigger  u:object_r:vport_trigger_exec:s0
 /vendor/bin/virtwifi.sh    u:object_r:trout_virtwifi_setup_exec:s0
+
+# Codec2 mediacodec
+/vendor/bin/hw/android\.hardware\.media\.c2@1\.0-service-v4l2(.*)?  u:object_r:mediacodec_exec:s0
