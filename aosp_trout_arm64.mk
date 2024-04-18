@@ -129,7 +129,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
 #   If ION is chosen, then the mask should be 0xf50000
 #   If BLOB is chosen, then the mask should be 0xfc0000
 PRODUCT_PROPERTY_OVERRIDES += \
-    debug.stagefright.c2-poolmask=0xf50000
+    debug.stagefright.c2-poolmask=0xf50000 \
+    debug.stagefright.c2-v4l2-decoder-skip-profile-level-check=1
 
 # Install extended policy for codec2.
 # The destination is: /vendor/etc/seccomp_policy/codec2.vendor.ext.policy
