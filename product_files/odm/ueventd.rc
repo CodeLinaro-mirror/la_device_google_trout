@@ -16,7 +16,7 @@
 /sys/bus/iio/devices/iio:device*    scan_elements/in_anglvel_y_en          0660    system  system
 /sys/bus/iio/devices/iio:device*    scan_elements/in_anglvel_z_en          0660    system  system
 
-/dev/video*    0600   media      media
+/dev/video*    0600   media      mediadrm
 
 /dev/vport*p1 0660 bluetooth bluetooth
 /dev/vport*p2 0666 system    system
