@@ -23,5 +23,4 @@
 /dev/video1    0660   media      mediadrm
 /dev/video2    0660   media      mediadrm
 
-/dev/vport*p1 0660 bluetooth bluetooth
-/dev/vport*p2 0666 system    system
+/dev/vport*p1 0666 system    system
