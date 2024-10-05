@@ -4,5 +4,4 @@ on fs
 
 
 service vport_trigger /vendor/bin/vport_trigger
-    user root
     oneshot
