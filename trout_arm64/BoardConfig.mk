@@ -94,3 +94,8 @@ BOARD_KERNEL_CMDLINE += androidboot.wifi_mac_prefix=5554
 
 # Add default fstab settings
 BOARD_KERNEL_CMDLINE += androidboot.fstab_name=fstab androidboot.fstab_suffix=trout
+
+# VHAL Fake Server Address
+# VMADDD_CID_LOCAL (1) for the fake server in the same VM.
+BOARD_KERNEL_CMDLINE += androidboot.vendor.vehiclehal.server.cid=1
+BOARD_KERNEL_CMDLINE += androidboot.vendor.vehiclehal.server.cid=9210
