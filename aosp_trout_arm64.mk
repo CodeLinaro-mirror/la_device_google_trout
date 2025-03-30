@@ -26,6 +26,7 @@ TARGET_RO_FILE_SYSTEM_TYPE := ext4
 # TODO: turn back on goldfish HAL and HFP
 TARGET_USES_CUTTLEFISH_AUDIO ?= false
 AUDIO_FEATURE_HFP_ENABLED ?= true
+LOCAL_USE_VENDOR_AUDIO_CONFIGURATION ?= true
 
 # HWComposer choice. Setting this flag to true
 # will disable Ranchu and turn on the legacy
